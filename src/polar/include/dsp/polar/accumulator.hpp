@@ -1,6 +1,8 @@
 #ifndef DSP_POLAR_ACCUMULATOR_HPP
 #define DSP_POLAR_ACCUMULATOR_HPP
 
+#include <cstddef>
+
 namespace dsp::polar {
 
 template<typename T>

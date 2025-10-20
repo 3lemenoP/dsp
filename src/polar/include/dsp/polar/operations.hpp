@@ -53,11 +53,13 @@ public:
 
     /**
      * @brief Check if rectangular coordinates are effectively zero
-     * 
+     *
      * PERFORMANCE: Uses SIMD-friendly comparison operations
+     *
+     * @param rect The rectangular form to check
+     * @param threshold The absolute threshold for zero comparison (default uses MIN_MAGNITUDE)
      */
-    static bool isEffectivelyZeroRect(const RectangularForm<T>& rect, T scale = T(1)) noexcept {
-        const T threshold = PolarTraits<T>::MIN_MAGNITUDE * scale;
+    static bool isEffectivelyZeroRect(const RectangularForm<T>& rect, T threshold = PolarTraits<T>::MIN_MAGNITUDE) noexcept {
         return std::abs(rect.real) <= threshold && std::abs(rect.imag) <= threshold;
     }
 
