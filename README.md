@@ -22,24 +22,20 @@ This build is specifically optimized for:
 ## Building
 
 1. Clone the repository:
-   \\\bash
-<<<<<<< HEAD
-   git clone [https://github.com/3lemenoP/dsp]
-=======
-   git clone [repository-url]
->>>>>>> dev
+   ```bash
+   git clone https://github.com/3lemenoP/dsp
    cd dsp_framework
-   \\\
+   ```
 
 2. Configure with CMake:
-   \\\bash
+   ```bash
    cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
-   \\\
+   ```
 
 3. Build:
-   \\\bash
+   ```bash
    cmake --build build --config Release
-   \\\
+   ```
 
 ## Performance Notes
 

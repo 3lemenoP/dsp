@@ -13,8 +13,3 @@ target_include_directories(dsp_utils
     PRIVATE
         ${CMAKE_SOURCE_DIR}/src
 )
-
-# Create placeholder source files
-file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/math/math_utils.cpp" "// Math utilities implementation\n")
-file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/optimization/optimization.cpp" "// Optimization utilities implementation\n")
-file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/debug/debug.cpp" "// Debug utilities implementation\n")

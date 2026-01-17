@@ -250,7 +250,11 @@ public:
         RectangularForm<T> result;
 #if defined(__GNUC__) || defined(__clang__)
         T sinVal, cosVal;
-        __builtin_sincos(polar.phase_, &sinVal, &cosVal);
+        if constexpr (std::is_same_v<T, float>) {
+            __builtin_sincosf(polar.phase_, &sinVal, &cosVal);
+        } else {
+            __builtin_sincos(polar.phase_, &sinVal, &cosVal);
+        }
         result.real = polar.magnitude_ * cosVal;
         result.imag = polar.magnitude_ * sinVal;
 #else

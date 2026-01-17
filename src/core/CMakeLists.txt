@@ -21,9 +21,3 @@ target_compile_options(dsp_core
         $<$<CXX_COMPILER_ID:MSVC>:/arch:AVX2>
         $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-mavx2>
 )
-
-# Create placeholder source files
-file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/fft/fft.cpp" "// FFT implementation\n")
-file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/filters/filter.cpp" "// Filter implementation\n")
-file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/modulation/modulator.cpp" "// Modulator implementation\n")
-file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/pll/pll.cpp" "// PLL implementation\n")

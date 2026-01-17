@@ -3,12 +3,5 @@
 # Enable testing at the root level
 enable_testing()
 
-# Set up Google Test once at the root level
-include(FetchContent)
-FetchContent_Declare(
-    googletest
-    GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG v1.14.0
-)
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(googletest)
+# Google Test is already fetched and configured in the root CMakeLists.txt
+# No need to duplicate FetchContent here - just use the already-available targets

@@ -265,4 +265,234 @@ namespace dsp::polar::test {
         EXPECT_TRUE(arePolarValuesClose(scaledLeft, expectedScaled));
     }
 
+    // ========== Conjugate Operation Tests ==========
+    TEST_F(PolarOperationsTest, ConjugateBasic) {
+        PolarDouble value(2.0, PI / 4);
+        auto result = PolarOperations<double>::conjugate(value);
+
+        EXPECT_NEAR(result.getMagnitude(), 2.0, EPSILON);
+        EXPECT_NEAR(result.getPhase(), -PI / 4, EPSILON);
+    }
+
+    TEST_F(PolarOperationsTest, ConjugateZero) {
+        PolarDouble zero;
+        auto result = PolarOperations<double>::conjugate(zero);
+
+        EXPECT_TRUE(result.isZero());
+        EXPECT_EQ(result.getPhase(), 0.0);
+    }
+
+    TEST_F(PolarOperationsTest, ConjugateDoubleApplication) {
+        // conjugate(conjugate(x)) == x
+        for (int i = 0; i < 50; ++i) {
+            auto original = randomPolar();
+            auto conjugated = PolarOperations<double>::conjugate(original);
+            auto doubleConjugated = PolarOperations<double>::conjugate(conjugated);
+
+            EXPECT_TRUE(arePolarValuesClose(original, doubleConjugated))
+                << "conjugate(conjugate(x)) should equal x";
+        }
+    }
+
+    // ========== Reciprocal Operation Tests ==========
+    TEST_F(PolarOperationsTest, ReciprocalBasic) {
+        PolarDouble value(2.0, PI / 3);
+        auto result = PolarOperations<double>::reciprocal(value);
+
+        EXPECT_NEAR(result.getMagnitude(), 0.5, EPSILON);
+        EXPECT_NEAR(result.getPhase(), -PI / 3, EPSILON);
+    }
+
+    TEST_F(PolarOperationsTest, ReciprocalZeroThrows) {
+        PolarDouble zero;
+        EXPECT_THROW(PolarOperations<double>::reciprocal(zero), PolarError);
+    }
+
+    TEST_F(PolarOperationsTest, ReciprocalInverse) {
+        // x * reciprocal(x) == 1 (identity)
+        for (int i = 0; i < 50; ++i) {
+            auto value = randomPolar();
+            if (value.isZero()) continue;  // Skip zero values
+
+            auto recip = PolarOperations<double>::reciprocal(value);
+            auto product = PolarOperations<double>::multiply(value, recip);
+
+            // Should be identity: magnitude 1, phase 0
+            EXPECT_NEAR(product.getMagnitude(), 1.0, EPSILON * 100)
+                << "x * reciprocal(x) should have magnitude 1";
+
+            // Phase should be near 0 (or equivalent)
+            double phaseDiff = std::fmod(std::abs(product.getPhase()), 2 * PI);
+            phaseDiff = std::min(phaseDiff, 2 * PI - phaseDiff);
+            EXPECT_NEAR(phaseDiff, 0.0, EPSILON * 100)
+                << "x * reciprocal(x) should have phase 0";
+        }
+    }
+
+    // ========== Float Template Tests ==========
+    TEST_F(PolarOperationsTest, FloatConversions) {
+        using PolarF = PolarValue<float>;
+        using OpsF = PolarOperations<float>;
+        constexpr float PI_F = PolarTraits<float>::PI;
+
+        // Rectangular to polar
+        auto polar = OpsF::toPolar(RectangularForm<float>{1.0f, 1.0f});
+        EXPECT_NEAR(polar.getMagnitude(), std::sqrt(2.0f), 1e-5f);
+        EXPECT_NEAR(polar.getPhase(), PI_F / 4, 1e-5f);
+
+        // Polar to rectangular
+        auto rect = OpsF::toRectangular(PolarF(1.0f, PI_F / 2));
+        EXPECT_NEAR(rect.real, 0.0f, 1e-5f);
+        EXPECT_NEAR(rect.imag, 1.0f, 1e-5f);
+    }
+
+    TEST_F(PolarOperationsTest, FloatArithmetic) {
+        using PolarF = PolarValue<float>;
+        using OpsF = PolarOperations<float>;
+        constexpr float PI_F = PolarTraits<float>::PI;
+
+        PolarF a(2.0f, PI_F / 4);
+        PolarF b(3.0f, PI_F / 3);
+
+        // Multiplication
+        auto prod = OpsF::multiply(a, b);
+        EXPECT_NEAR(prod.getMagnitude(), 6.0f, 1e-5f);
+        EXPECT_NEAR(prod.getPhase(), 7 * PI_F / 12, 1e-4f);
+
+        // Division
+        auto quot = OpsF::divide(a, b);
+        EXPECT_NEAR(quot.getMagnitude(), 2.0f / 3.0f, 1e-5f);
+    }
+
+    TEST_F(PolarOperationsTest, FloatSpecialOperations) {
+        using PolarF = PolarValue<float>;
+        using OpsF = PolarOperations<float>;
+        constexpr float PI_F = PolarTraits<float>::PI;
+
+        PolarF value(2.0f, PI_F / 4);
+
+        // Conjugate
+        auto conj = OpsF::conjugate(value);
+        EXPECT_NEAR(conj.getMagnitude(), 2.0f, 1e-5f);
+        EXPECT_NEAR(conj.getPhase(), -PI_F / 4, 1e-5f);
+
+        // Reciprocal
+        auto recip = OpsF::reciprocal(value);
+        EXPECT_NEAR(recip.getMagnitude(), 0.5f, 1e-5f);
+        EXPECT_NEAR(recip.getPhase(), -PI_F / 4, 1e-5f);
+
+        // Rotation
+        auto rotated = OpsF::rotate(value, PI_F / 2);
+        EXPECT_NEAR(rotated.getMagnitude(), 2.0f, 1e-5f);
+        EXPECT_NEAR(rotated.getPhase(), 3 * PI_F / 4, 1e-5f);
+    }
+
+    // ========== Edge Case Tests ==========
+    TEST_F(PolarOperationsTest, LargeMagnitudeOperations) {
+        // Test operations with large but valid magnitudes
+        double largeMag = MAX_MAG * 0.1;  // 10% of max
+        PolarDouble large1(largeMag, PI / 4);
+        PolarDouble large2(largeMag, -PI / 4);
+
+        // Addition shouldn't overflow
+        auto sum = PolarOperations<double>::add(large1, large2);
+        EXPECT_FALSE(std::isinf(sum.getMagnitude()));
+        EXPECT_FALSE(std::isnan(sum.getMagnitude()));
+
+        // Division should work
+        PolarDouble divisor(2.0, 0.0);
+        auto quot = PolarOperations<double>::divide(large1, divisor);
+        EXPECT_NEAR(quot.getMagnitude(), largeMag / 2.0, largeMag * EPSILON);
+    }
+
+    TEST_F(PolarOperationsTest, SmallMagnitudeOperations) {
+        // Test operations with small magnitudes
+        // Use sqrt of a reasonable small value so multiplication doesn't underflow
+        double smallMag = std::sqrt(MIN_MAG * 1e6);  // Small but won't underflow when squared
+        PolarDouble small1(smallMag, PI / 4);
+        PolarDouble small2(smallMag, -PI / 4);
+
+        // Multiplication should preserve precision (product is still above MIN_MAG)
+        auto prod = PolarOperations<double>::multiply(small1, small2);
+        EXPECT_FALSE(prod.isZero());  // Should not underflow to zero
+        EXPECT_FALSE(std::isnan(prod.getMagnitude()));
+
+        // Addition of small values
+        auto sum = PolarOperations<double>::add(small1, small2);
+        EXPECT_FALSE(std::isnan(sum.getMagnitude()));
+
+        // Test that truly tiny values do get treated as zero appropriately
+        double tinyMag = MIN_MAG / 2;
+        PolarDouble tiny1(tinyMag, 0.0);
+        EXPECT_TRUE(tiny1.isZero()) << "Values below MIN_MAG should be treated as zero";
+    }
+
+    TEST_F(PolarOperationsTest, PhaseBoundaryTransitions) {
+        // Test operations that cross phase boundaries
+        PolarDouble nearPi(1.0, PI - 0.1);
+        PolarDouble nearNegPi(1.0, -PI + 0.1);
+
+        // Rotation across +π boundary
+        auto rotated = PolarOperations<double>::rotate(nearPi, 0.2);
+        EXPECT_TRUE(rotated.getPhase() < 0)
+            << "Rotation past +π should wrap to negative phase";
+
+        // Rotation across -π boundary
+        rotated = PolarOperations<double>::rotate(nearNegPi, -0.2);
+        EXPECT_TRUE(rotated.getPhase() > 0)
+            << "Rotation past -π should wrap to positive phase";
+
+        // Multiply conjugate near boundaries
+        auto result = PolarOperations<double>::multiplyConjugate(nearPi, nearNegPi);
+        EXPECT_FALSE(std::isnan(result.getPhase()));
+    }
+
+    TEST_F(PolarOperationsTest, AdditionSamePhase) {
+        // Adding vectors with the same phase should double the magnitude
+        PolarDouble a(1.0, PI / 4);
+        PolarDouble b(1.0, PI / 4);
+
+        auto sum = PolarOperations<double>::add(a, b);
+        EXPECT_NEAR(sum.getMagnitude(), 2.0, EPSILON * 10);
+        EXPECT_NEAR(sum.getPhase(), PI / 4, EPSILON * 10);
+
+        // Adding vectors with the same phase but different magnitudes
+        PolarDouble c(3.0, PI / 3);
+        PolarDouble d(2.0, PI / 3);
+
+        sum = PolarOperations<double>::add(c, d);
+        EXPECT_NEAR(sum.getMagnitude(), 5.0, EPSILON * 10);
+        EXPECT_NEAR(sum.getPhase(), PI / 3, EPSILON * 10);
+    }
+
+    TEST_F(PolarOperationsTest, IsEffectivelyZeroRect) {
+        // Test the rectangular zero detection
+        RectangularForm<double> zero{0.0, 0.0};
+        EXPECT_TRUE(PolarOperations<double>::isEffectivelyZeroRect(zero));
+
+        RectangularForm<double> nearZero{MIN_MAG / 2, MIN_MAG / 2};
+        EXPECT_TRUE(PolarOperations<double>::isEffectivelyZeroRect(nearZero));
+
+        RectangularForm<double> notZero{1.0, 0.0};
+        EXPECT_FALSE(PolarOperations<double>::isEffectivelyZeroRect(notZero));
+
+        RectangularForm<double> notZero2{0.0, 1.0};
+        EXPECT_FALSE(PolarOperations<double>::isEffectivelyZeroRect(notZero2));
+
+        // Test with custom threshold
+        RectangularForm<double> customThreshold{0.01, 0.01};
+        EXPECT_FALSE(PolarOperations<double>::isEffectivelyZeroRect(customThreshold));
+        EXPECT_TRUE(PolarOperations<double>::isEffectivelyZeroRect(customThreshold, 0.1));
+    }
+
+    TEST_F(PolarOperationsTest, DetermineZeroThreshold) {
+        PolarDouble small(0.001, 0.0);
+        PolarDouble large(1000.0, 0.0);
+
+        // Threshold should scale with larger magnitude
+        auto threshold = PolarOperations<double>::determineZeroThreshold(small, large);
+        EXPECT_GT(threshold, 0.0);
+        EXPECT_NEAR(threshold, 1000.0 * EPSILON * 100, 1e-10);
+    }
+
 } // namespace dsp::polar::test

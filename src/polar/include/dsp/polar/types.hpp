@@ -77,9 +77,12 @@ namespace detail {
  * @tparam T Floating point type
  * @param raw Input phase angle
  * @return Normalized phase angle
- * 
+ *
  * PERFORMANCE: Uses fmod for efficient range reduction
  * THREAD-SAFETY: Thread-safe due to no shared state
+ * NOTE: std::fmod is only constexpr in C++23 and later; this function
+ *       is marked constexpr for forward compatibility but may not be
+ *       evaluated at compile-time in C++20.
  */
 template<typename T>
 constexpr T normalizePhase(T raw) noexcept {
@@ -90,7 +93,7 @@ constexpr T normalizePhase(T raw) noexcept {
     if (raw > PolarTraits<T>::PI) {
         raw -= PolarTraits<T>::TWO_PI;
     }
-    else if (raw <= -PolarTraits<T>::PI) {
+    else if (raw < -PolarTraits<T>::PI) {
         raw += PolarTraits<T>::TWO_PI;
     }
 
@@ -176,11 +179,9 @@ private:
     }
 
     static bool isPhaseEqual(T pA, T pB) noexcept {
-        // Normalized difference
+        // Normalized difference is already constrained to [-π, π]
         T diff = normalizePhase(pA - pB);
-        // Check if difference is near zero or near ±2π
-        return (std::abs(diff) <= PolarTraits<T>::PHASE_EPSILON) ||
-               (std::abs(std::abs(diff) - PolarTraits<T>::TWO_PI) <= PolarTraits<T>::PHASE_EPSILON);
+        return std::abs(diff) <= PolarTraits<T>::PHASE_EPSILON;
     }
 
     // Friend declaration for operations

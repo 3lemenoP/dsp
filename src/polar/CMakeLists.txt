@@ -34,12 +34,7 @@ target_compile_options(dsp_polar
         $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -march=native>
 )
 
-# Dependencies
-target_link_libraries(dsp_polar
-    PUBLIC
-        dsp_core
-        dsp_utils
-)
+# Dependencies (none currently - dsp_core and dsp_utils are stubs)
 
 # Installation rules
 install(TARGETS dsp_polar

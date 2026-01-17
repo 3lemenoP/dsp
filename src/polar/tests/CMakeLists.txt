@@ -47,8 +47,8 @@ else()
     )
 endif()
 
-# Optional: Add benchmark tests if enabled
-if(DSP_ENABLE_BENCHMARKS)
+# Optional: Add benchmark tests if enabled and file exists
+if(DSP_ENABLE_BENCHMARKS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/operations_benchmark.cpp")
     add_executable(polar_benchmarks
         benchmarks/operations_benchmark.cpp
     )

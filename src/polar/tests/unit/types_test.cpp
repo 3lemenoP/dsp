@@ -153,4 +153,70 @@ namespace dsp::polar::test {
         EXPECT_TRUE(nearlyEqual(value.getPhase(), PolarTraits<float>::PI / 2));
     }
 
+    // Phase Boundary Tests - verify symmetric [-π, π] range
+    TEST_F(PolarValueTest, ExactNegativePiBoundary) {
+        // Verify that exactly -π stays as -π (not converted to +π)
+        PolarDouble value(1.0, -PI);
+        EXPECT_NEAR(value.getPhase(), -PI, EPSILON)
+            << "Exact -π input should remain -π, not be converted to +π";
+    }
+
+    TEST_F(PolarValueTest, PhaseNormalizationSymmetry) {
+        // Test that the range is symmetric: both -π and +π are valid outputs
+        // -π should stay as -π
+        {
+            double normalized = normalizePhase(-PI);
+            EXPECT_NEAR(normalized, -PI, PolarTraits<double>::PI_BOUNDARY_EPSILON)
+                << "normalizePhase(-π) should return -π";
+        }
+
+        // +π should stay as +π
+        {
+            double normalized = normalizePhase(PI);
+            EXPECT_NEAR(normalized, PI, PolarTraits<double>::PI_BOUNDARY_EPSILON)
+                << "normalizePhase(+π) should return +π";
+        }
+
+        // Values just beyond boundaries should wrap correctly
+        {
+            // Just past +π should wrap to negative
+            double justPastPi = PI + 0.001;
+            double normalized = normalizePhase(justPastPi);
+            EXPECT_LT(normalized, 0.0)
+                << "Value just past +π should normalize to negative";
+        }
+
+        {
+            // Just past -π should wrap to positive
+            double justPastNegPi = -PI - 0.001;
+            double normalized = normalizePhase(justPastNegPi);
+            EXPECT_GT(normalized, 0.0)
+                << "Value just past -π should normalize to positive";
+        }
+    }
+
+    TEST_F(PolarValueTest, PhaseMultiplesOfPi) {
+        // Test various multiples of π
+        std::vector<std::pair<double, double>> testCases = {
+            {2 * PI, 0.0},        // 2π -> 0
+            {-2 * PI, 0.0},       // -2π -> 0
+            {3 * PI, -PI},        // 3π -> -π (or π, both valid)
+            {-3 * PI, PI},        // -3π -> π (or -π, both valid)
+            {4 * PI, 0.0},        // 4π -> 0
+            {-4 * PI, 0.0},       // -4π -> 0
+        };
+
+        for (const auto& [input, expected] : testCases) {
+            double normalized = normalizePhase(input);
+            // For ±π cases, either -π or π is acceptable
+            if (std::abs(std::abs(expected) - PI) < EPSILON) {
+                EXPECT_NEAR(std::abs(normalized), PI, PolarTraits<double>::PI_BOUNDARY_EPSILON)
+                    << "For input " << input << ", expected ±π";
+            } else {
+                EXPECT_NEAR(normalized, expected, PolarTraits<double>::PI_BOUNDARY_EPSILON)
+                    << "For input " << input;
+            }
+        }
+    }
+
 } // namespace dsp::polar::test

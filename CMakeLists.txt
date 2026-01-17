@@ -44,23 +44,19 @@ endif()
 if(MSVC)
     # Common MSVC flags
     add_compile_options(
-        /W4 
-        /permissive- 
+        /W4
+        /permissive-
         /arch:AVX2
         /MP4   # Parallel compilation (4 threads)
     )
-    
-    # Set runtime library
-    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-        add_compile_options(/MDd)
-    else()
-        add_compile_options(/MD)
-    endif()
-    
+
+    # Set runtime library using modern CMake approach (works with multi-config generators)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+
     # Configuration-specific flags
     string(APPEND CMAKE_CXX_FLAGS_RELEASE " /GL /Gy /O2 /Oi")
     string(APPEND CMAKE_CXX_FLAGS_DEBUG " /Od /RTC1")
-    
+
     # Link-time optimization (Release only)
     set(CMAKE_STATIC_LINKER_FLAGS_RELEASE "${CMAKE_STATIC_LINKER_FLAGS_RELEASE} /LTCG")
     set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} /LTCG")
